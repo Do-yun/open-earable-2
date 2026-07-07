@@ -339,6 +339,7 @@ int initSensorSchemeForId(uint8_t id) {
     sensorSchemeBuffer = NULL;
 
     sensorSchemeBufferSize = getSensorSchemeSize(scheme);
+    LOG_INF("sensorSchemeBufferSize: %d", sensorSchemeBufferSize);  // 추가
     sensorSchemeBuffer = (char*)k_malloc(sensorSchemeBufferSize);
 
     if (sensorSchemeBuffer == NULL) {

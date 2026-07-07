@@ -141,6 +141,8 @@ static void connected_cb(struct bt_conn *conn, uint8_t err)
 	/* NOTE: The string below is used by the Nordic CI system */
 	LOG_INF("Connected: %s", addr);
 
+	bt_mgmt_adv_legacy_work_cancel();
+
 	msg.event = BT_MGMT_CONNECTED;
 	msg.conn = conn;
 

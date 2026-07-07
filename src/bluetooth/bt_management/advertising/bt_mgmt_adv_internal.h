@@ -24,4 +24,6 @@ void bt_mgmt_adv_init(void);
  */
 void bt_mgmt_dir_adv_timed_out(uint8_t ext_adv_index);
 
+void bt_mgmt_adv_legacy_work_cancel(void);
+
 #endif /* _BT_MGMT_ADV_INTERNAL_H_ */

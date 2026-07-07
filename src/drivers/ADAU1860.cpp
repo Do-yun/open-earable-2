@@ -5,7 +5,7 @@
 
 #include <zephyr/logging/log_ctrl.h>
 #include <zephyr/logging/log.h>
-LOG_MODULE_REGISTER(ADAU1860, 3);
+LOG_MODULE_REGISTER(ADAU1860, 4);
 
 #include <zephyr/shell/shell.h>
 

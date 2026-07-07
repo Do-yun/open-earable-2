@@ -30,6 +30,8 @@
 #include "sdlogger_wrapper.h"
 
 #include <zephyr/logging/log.h>
+#include <zephyr/drivers/i2c.h>
+#include <zephyr/drivers/gpio.h>
 LOG_MODULE_REGISTER(audio_datapath, CONFIG_AUDIO_DATAPATH_LOG_LEVEL);
 
 /*
@@ -828,10 +830,15 @@ static void audio_datapath_i2s_blk_complete(uint32_t frame_start_ts_us, uint32_t
 	/********** I2S RX **********/
 	static uint32_t *rx_buf;
 	static int prev_ret;
-
+	static int cnt = 0;
 	if ((IS_ENABLED(CONFIG_STREAM_BIDIRECTIONAL) || (CONFIG_AUDIO_DEV == GATEWAY)) && IS_ENABLED(CONFIG_AUDIO_MIC_I2S)) {
 		/* Lock last filled buffer into message queue */
 		if (rx_buf_released != NULL) {
+			// data check
+			int16_t *samples = (int16_t *) rx_buf_released;
+			if (cnt++ % 100 == 0){
+				LOG_INF("RX samples: %d %d %d %d", samples[0], samples[1], samples[2], samples[3]);
+			}
 			ret = data_fifo_block_lock(ctrl_blk.in.fifo, (void **)&rx_buf_released,
 						   BLOCK_SIZE_BYTES);
 
@@ -1237,10 +1244,55 @@ int audio_datapath_release() {
 
 	return ret;
 }
+static void enable_adau1860(void)
+{
+    const struct device *gpio0_dev = DEVICE_DT_GET(DT_NODELABEL(gpio0));
+    
+    if (!device_is_ready(gpio0_dev)) {
+        LOG_ERR("GPIO0 not ready");
+        return;
+    }
+    
+    gpio_pin_configure(gpio0_dev, 4, GPIO_OUTPUT_ACTIVE);
+    k_sleep(K_MSEC(50));
+    LOG_INF("ADAU1860 enable pin (P0.04) set HIGH");
+}
 
+static void i2c_scan_test(void)
+{
+    const struct device *i2c_dev = DEVICE_DT_GET(DT_NODELABEL(i2c2));
+	uint8_t reg_addr[2] = {0xC0, 0x00};  // 예시 — 실제 주소는 데이터시트에서
+    uint8_t chip_id = 0;
+    
+    if (!device_is_ready(i2c_dev)) {
+        LOG_ERR("I2C2 not ready");
+        return;
+    }
+    
+    LOG_INF("=== I2C2 scan start ===");
+    
+    for (uint8_t addr = 0x08; addr <= 0x77; addr++) {
+        uint8_t dummy;
+        int ret = i2c_read(i2c_dev, &dummy, 1, addr);
+        if (ret == 0) {
+            LOG_INF("  Found device at 0x%02x", addr);
+			if(addr == 0x64)
+			{
+				
+			}
+        }
+    }
+    
+    LOG_INF("=== I2C2 scan end ===");
+}
 int audio_datapath_init(void)
 {
 	memset(&ctrl_blk, 0, sizeof(ctrl_blk));
+
+	k_sleep(K_MSEC(500));    // 전원/시스템 안정화 대기
+    enable_adau1860();
+    i2c_scan_test();
+
 	audio_i2s_blk_comp_cb_register(audio_datapath_i2s_blk_complete);
 	audio_i2s_init();
 	/*if (IS_ENABLED(CONFIG_AUDIO_MIC_PDM)) {

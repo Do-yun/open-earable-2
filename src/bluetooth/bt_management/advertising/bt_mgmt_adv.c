@@ -321,6 +321,7 @@ static void advertising_process(struct k_work *work)
 			BT_LE_EXT_ADV_START_PARAM(BT_GAP_ADV_HIGH_DUTY_CYCLE_MAX_TIMEOUT, 0));
 	} else {
 		dir_adv_timed_out = false;
+		/*
 		if (adv_connectable) {
 			pending_ext_adv_index = ext_adv_index;
 			(void)bt_le_ext_adv_delete(ext_adv[ext_adv_index]);
@@ -339,6 +340,30 @@ static void advertising_process(struct k_work *work)
 			}
 			ret = bt_le_ext_adv_start(ext_adv[ext_adv_index], BT_LE_EXT_ADV_START_DEFAULT);
 		}
+		*/
+
+		// legacy_to_ext_handler와 동일한 흐름
+		(void)bt_le_ext_adv_delete(ext_adv[ext_adv_index]);
+		ext_adv[ext_adv_index] = NULL;
+		
+		if (IS_ENABLED(CONFIG_BT_FILTER_ACCEPT_LIST)) {
+			ret = bt_le_ext_adv_create(LE_AUDIO_EXTENDED_ADV_CONN_NAME_FILTER, &adv_cb,
+						&ext_adv[ext_adv_index]);
+		} else {
+			ret = bt_le_ext_adv_create(LE_AUDIO_EXTENDED_ADV_CONN_NAME, &adv_cb,
+						&ext_adv[ext_adv_index]);
+		}
+		if (ret) {
+			LOG_WRN("Failed to create ext_adv: %d", ret);
+			return;
+		}
+		// 원래
+		ret = extended_adv_create(ext_adv_index);
+		if (ret) {
+			LOG_WRN("Failed to create extended advertisement: %d", ret);
+			return;
+		}
+		ret = bt_le_ext_adv_start(ext_adv[ext_adv_index], BT_LE_EXT_ADV_START_DEFAULT);
 	}
 
 	if (ret) {
